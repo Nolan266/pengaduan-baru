@@ -1,13 +1,14 @@
 // Layar Beranda: berita, kategori, aduan terkini, survei, CCTV.
+// Taruh di src/aduan/screens/ (gantikan file Beranda yang lama).
 import React, { useState, useRef } from 'react';
 import {
-  View, Text, ScrollView, FlatList, Pressable, Modal, useWindowDimensions,
+  View, Text, ScrollView, FlatList, Pressable, useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { FontAwesome6 } from '@expo/vector-icons';
-import { CATEGORY_UI, SURVEI, CAMERAS, NEWS } from '../constants';
+import { CATEGORY_UI, SURVEI, NEWS } from '../constants';
 import { EmergencyCard } from '../EmergencyCard';
-import { CctvVideo } from '../media';
+import CctvSection from '../CctvSection';
 import { useTheme, useRC } from '../theme';
 import { BigAvatar } from '../tg';
 import { Txt, Card, Btn, Badge, Progress } from '../ui';
@@ -62,51 +63,6 @@ function NewsCarousel() {
         ))}
       </View>
     </View>
-  );
-}
-
-function CctvCard() {
-  const { c } = useTheme();
-  const [camId, setCamId] = useState('CAM-04');
-  const [big, setBig] = useState(false);
-  const cam = CAMERAS.find((x) => x.id === camId);
-  return (
-    <Card>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Txt bold><FontAwesome6 name="video" size={12} color={c.ink} />  CCTV Publik</Txt>
-        <View style={{ backgroundColor: '#fef3c7', borderRadius: 5, paddingVertical: 3, paddingHorizontal: 6 }}>
-          <Text style={{ color: '#b45309', fontSize: 8, fontWeight: '800' }}>SIMULASI · 3 DETIK</Text>
-        </View>
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8 }} contentContainerStyle={{ gap: 6 }}>
-        {CAMERAS.map((x) => (
-          <Btn key={x.id} title={`${x.id} · ${x.name}`} active={x.id === camId} onPress={() => setCamId(x.id)} />
-        ))}
-      </ScrollView>
-      <CctvVideo key={camId} cam={cam} height={150} />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, gap: 8 }}>
-        <Txt small secondary style={{ flex: 1 }}>{cam.location} · {cam.agency}</Txt>
-        <Txt small bold style={{ color: cam.online ? '#059669' : '#e87979' }}>{cam.online ? `Online · ${cam.condition}` : 'Offline'}</Txt>
-      </View>
-      <Btn primary title="Perbesar CCTV" onPress={() => setBig(true)} style={{ marginTop: 8 }} />
-      <Txt secondary style={{ fontSize: 9, marginTop: 6 }}>
-        {cam.online ? 'Video dummy yang sama dengan dashboard; bukan siaran langsung.' : 'Kamera offline. Video ini contoh rekaman simulasi, bukan tayangan langsung.'}
-      </Txt>
-      <Modal visible={big} animationType="slide" transparent onRequestClose={() => setBig(false)}>
-        <View style={{ flex: 1, backgroundColor: '#020617cc', justifyContent: 'center', padding: 14 }}>
-          <View style={{ backgroundColor: c.surface, borderRadius: 20, padding: 16, borderWidth: 1, borderColor: c.edge }}>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <Txt bold style={{ fontSize: 15 }}>{cam.id} · {cam.name}</Txt>
-              <Btn title="Tutup" onPress={() => setBig(false)} />
-            </View>
-            {big && <CctvVideo cam={cam} height={240} />}
-            <Txt small secondary style={{ marginTop: 10 }}>
-              {cam.location} · {cam.agency} · {cam.online ? cam.condition : 'Offline — contoh rekaman'} · Simulasi 3 detik
-            </Txt>
-          </View>
-        </View>
-      </Modal>
-    </Card>
   );
 }
 
@@ -189,7 +145,7 @@ export function HomePage({ data, go, onCreate, onVote, onStatus }) {
       </View>
 
       <EmergencyCard />
-      <CctvCard />
+      <CctvSection />
     </ScrollView>
   );
 }

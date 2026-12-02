@@ -6,8 +6,9 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { loadSession, signIn, register, signOut } from './auth';
-import { useTheme, LIGHT, DARK } from './aduan/theme';
+import { useTheme, ThemeCtx, LIGHT, DARK } from './aduan/theme';
 import { Txt } from './aduan/ui';
+import Welcome from './Welcome';
 
 const AuthContext = createContext({ session: null, logout: () => {} });
 export const useAuth = () => useContext(AuthContext);
@@ -211,7 +212,7 @@ function AuthScreen({ onDone }) {
       const session = isLogin
         ? await signIn(username, password)
         : await register({ nik: nik.trim(), nama: nama.trim(), username, password });
-      onDone(session);
+      onDone(session, !isLogin); // argumen ke-2: true kalau baru daftar
     } catch (e) {
       setError(e.message || 'Terjadi kesalahan.');
     } finally {
@@ -326,6 +327,7 @@ export default function AuthGate({ children }) {
   const c = useColors();
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState(null);
+  const [welcome, setWelcome] = useState(false); // layar sambutan, hanya setelah daftar
 
   useEffect(() => {
     loadSession().then((s) => { setSession(s); setLoading(false); });
@@ -334,6 +336,7 @@ export default function AuthGate({ children }) {
   const logout = useCallback(async () => {
     await signOut();
     setSession(null);
+    setWelcome(false);
   }, []);
 
   if (loading) {
@@ -343,7 +346,19 @@ export default function AuthGate({ children }) {
       </View>
     );
   }
-  if (!session) return <AuthScreen onDone={setSession} />;
+  // Layar login & sambutan ada di luar provider tema aplikasi, jadi sediakan tema sendiri
+  // supaya komponen seperti Txt ikut mode gelap/terang yang sama.
+  const withTheme = (node) => (
+    <ThemeCtx.Provider value={{ c, dark: c === DARK }}>{node}</ThemeCtx.Provider>
+  );
+
+  if (!session) {
+    return withTheme(<AuthScreen onDone={(s, isNew) => { setSession(s); setWelcome(!!isNew); }} />);
+  }
+  if (welcome) {
+    const nm = session?.nama || session?.name || session?.user?.nama || session?.user?.name || session?.profile?.name || '';
+    return withTheme(<Welcome name={nm} onDone={() => setWelcome(false)} />);
+  }
 
   return <AuthContext.Provider value={{ session, logout }}>{children}</AuthContext.Provider>;
 }

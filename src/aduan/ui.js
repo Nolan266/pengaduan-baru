@@ -1,7 +1,7 @@
 // Komponen UI kecil yang dipakai di banyak layar.
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, Text, ScrollView, Pressable, TextInput, Image, Modal,
+  View, Text, ScrollView, Pressable, TextInput, Image, Modal, Animated,
 } from 'react-native';
 import { FontAwesome6 } from '@expo/vector-icons';
 import { AVATAR } from './constants';
@@ -52,6 +52,43 @@ export function Progress({ value }) {
     <View style={{ height: 5, borderRadius: 5, backgroundColor: c.edge, marginVertical: 9, overflow: 'hidden' }}>
       <View style={{ width: `${v}%`, height: '100%', backgroundColor: '#3b82f6', borderRadius: 5 }} />
     </View>
+  );
+}
+
+// Kotak abu-abu berkedip sebagai pengganti konten yang sedang dimuat
+export function Skeleton({ w = '100%', h = 12, r = 6, style }) {
+  const { c } = useTheme();
+  const o = useRef(new Animated.Value(0.45)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(o, { toValue: 1, duration: 700, useNativeDriver: false }),
+      Animated.timing(o, { toValue: 0.45, duration: 700, useNativeDriver: false }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [o]);
+  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: c.edge, opacity: o }, style]} />;
+}
+
+// Bentuknya meniru ReportCard supaya layar tidak "melompat" saat data muncul
+export function ReportCardSkeleton() {
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <Skeleton w={90} h={11} />
+        <Skeleton w={52} h={18} />
+      </View>
+      <Skeleton w="70%" h={14} />
+      <Skeleton w="45%" h={10} style={{ marginTop: 8 }} />
+      <Skeleton h={11} style={{ marginTop: 12 }} />
+      <Skeleton w="92%" h={11} style={{ marginTop: 6 }} />
+      <Skeleton w="60%" h={11} style={{ marginTop: 6 }} />
+      <Skeleton h={5} r={5} style={{ marginTop: 16, marginBottom: 14 }} />
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Skeleton w="48%" h={34} r={10} />
+        <Skeleton w="48%" h={34} r={10} />
+      </View>
+    </Card>
   );
 }
 
@@ -133,6 +170,37 @@ export function Dropdown({ label, value, options, onChange, compact, icon, field
           </Pressable>
         </Pressable>
       </Modal>
+    </View>
+  );
+}
+
+const THEME_OPTIONS = [
+  ['auto', 'circle-half-stroke', 'Ikuti HP'],
+  ['light', 'sun', 'Terang'],
+  ['dark', 'moon', 'Gelap'],
+];
+
+// Pilihan tema untuk halaman pengaturan/profil
+export function ThemePicker({ value, onChange }) {
+  const { c } = useTheme();
+  return (
+    <View>
+      <Txt small bold style={{ fontSize: 12, marginBottom: 8 }}>Tampilan</Txt>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {THEME_OPTIONS.map(([id, icon, label]) => {
+          const on = value === id;
+          return (
+            <Pressable key={id} onPress={() => onChange(id)}
+              style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: 12,
+                borderWidth: 1, borderColor: on ? '#2563eb' : c.edge, backgroundColor: on ? c.indigoBg : c.surface,
+                opacity: pressed ? 0.8 : 1 })}>
+              <FontAwesome6 name={icon} size={16} color={on ? c.indigoText : c.secondary} />
+              <Text style={{ fontSize: 12, fontWeight: on ? '700' : '500', color: on ? c.indigoText : c.ink }}>{label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Txt small secondary style={{ marginTop: 8 }}>"Ikuti HP" mengikuti mode terang/gelap perangkat Anda.</Txt>
     </View>
   );
 }

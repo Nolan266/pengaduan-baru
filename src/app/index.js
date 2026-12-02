@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, Pressable, AppState, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { FontAwesome6 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { TabBar } from '../aduan/TabBar';
@@ -30,9 +29,10 @@ export default function App() {
 
   const online = useOnline();
   const system = useColorScheme();
-  const [pref, setPref] = useState('auto');
+  const [pref, setPref] = useState('auto'); // 'auto' = ikut pengaturan HP
   const [data, setData] = useState({ profile: fromPelapor(session.pelapor), reports: [], events: [], read: [] });
   const [kategori, setKategori] = useState([]);
+  const [loading, setLoading] = useState(true); // true hanya sampai pemuatan pertama selesai
   const [loadErr, setLoadErr] = useState('');
   const [page, setPage] = useState('home');
   const [creating, setCreating] = useState(null);
@@ -64,6 +64,8 @@ export default function App() {
     } catch (e) {
       if (/Sesi habis|Belum login/.test(e.message)) { logout(); return; }
       setLoadErr(e.message || 'Gagal memuat data.');
+    } finally {
+      setLoading(false);
     }
   }, [logout, CACHE_KEY]);
 
@@ -100,12 +102,11 @@ export default function App() {
   const theme = useMemo(() => ({ c: dark ? DARK : LIGHT, dark }), [dark]);
   const c = theme.c;
 
-  const cycleTheme = () => {
-    const next = { auto: 'light', light: 'dark', dark: 'auto' }[pref];
+  // Dipanggil dari pengaturan di halaman Profil
+  const setTheme = (next) => {
     setPref(next);
     AsyncStorage.setItem(THEME_KEY, next).catch(() => {});
   };
-  const themeIcon = { auto: 'circle-half-stroke', light: 'sun', dark: 'moon' }[pref];
 
   const pull = async () => { setRefreshing(true); await refresh(); setRefreshing(false); };
 
@@ -199,16 +200,6 @@ export default function App() {
 
   const unread = data.events.filter((e) => !data.read.includes(e.id)).length;
 
-  const themeToggle = (
-    <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: 16, paddingTop: 4 }}>
-      <Pressable onPress={cycleTheme} hitSlop={10}
-        style={{ width: 34, height: 34, borderRadius: 17, borderWidth: 1, borderColor: c.edge, backgroundColor: c.surface,
-          alignItems: 'center', justifyContent: 'center' }}>
-        <FontAwesome6 name={themeIcon} size={14} color={c.ink} />
-      </Pressable>
-    </View>
-  );
-
   const detailReport = detailId ? data.reports.find((x) => x.id === detailId) : null;
 
   let body;
@@ -222,16 +213,18 @@ export default function App() {
     body = <ReportDetailPage r={detailReport} events={data.events} onBack={() => setDetailId(null)}
       onEdit={() => setEditingReport(detailReport)} onCancel={() => cancelReport(detailReport.id)} />;
   } else if (page === 'profile' && editing) {
-    body = <EditProfilePage profile={data.profile} onCancel={() => setEditing(false)} onSave={saveProfile} />;
+    body = <EditProfilePage profile={data.profile} onCancel={() => setEditing(false)} onSave={saveProfile}
+      onPhoto={uploadPhoto} onRemovePhoto={removePhoto} />;
   } else if (page === 'profile' && changingPw) {
     body = <ChangePasswordPage onCancel={() => setChangingPw(false)} onSave={savePassword} />;
   } else if (page === 'home') body = <HomePage data={data} go={go} onCreate={startCreate} onVote={sendVote} onStatus={openStatus} />;
-  else if (page === 'reports') body = <ReportsPage data={data} filter={filter} setFilter={setFilter} search={search} setSearch={setSearch}
+  else if (page === 'reports') body = <ReportsPage data={data} loading={loading} filter={filter} setFilter={setFilter} search={search} setSearch={setSearch}
     catFilter={catFilter} setCatFilter={setCatFilter} sort={sort} setSort={setSort} onCreate={startCreate} onDetail={openDetail}
     onNotif={(id) => { setNotifOnly(id); setPage('notifications'); }} />;
   else if (page === 'notifications') body = <NotificationsPage data={data} only={notifOnly} onOpen={openDetail}
     onAll={() => setNotifOnly(null)} onReadAll={readAll} />;
-  else body = <ProfilePage data={data} onEdit={() => setEditing(true)} onChangePw={() => setChangingPw(true)} onLogout={logout}
+  else body = <ProfilePage data={data} themePref={pref} onTheme={setTheme}
+    onEdit={() => setEditing(true)} onChangePw={() => setChangingPw(true)} onLogout={logout}
     onPhoto={uploadPhoto} onRemovePhoto={removePhoto} />;
 
   return (
@@ -239,7 +232,6 @@ export default function App() {
     <RefreshCtx.Provider value={{ refreshing, onRefresh: pull }}>
       <StatusBar style={dark ? 'light' : 'dark'} />
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.screen }}>
-        {themeToggle}
         {/* Saat offline, badge di atas tab bar yang bicara; banner merah disembunyikan */}
         {!!loadErr && online && (
           <Pressable onPress={refresh} style={{ backgroundColor: '#fee2e2', paddingVertical: 8, paddingHorizontal: 16 }}>

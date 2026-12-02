@@ -6,7 +6,7 @@ import { FontAwesome6 } from '@expo/vector-icons';
 import { maskNik } from '../format';
 import { useTheme, useRC } from '../theme';
 import { BigAvatar, colorsFor, FadeIn, PopIn, ScaleBtn, SheetMenu, FloatField, NavBar } from '../tg';
-import { Txt, ConfirmModal } from '../ui';
+import { Txt, ConfirmModal, ThemePicker } from '../ui';
 
 /* ───────────── potongan kecil ───────────── */
 function Group({ children, style }) {
@@ -53,7 +53,7 @@ function Action({ icon, label, onPress }) {
 }
 
 /* ───────────── Profil ───────────── */
-export function ProfilePage({ data, onEdit, onChangePw, onLogout, onPhoto, onRemovePhoto }) {
+export function ProfilePage({ data, themePref, onTheme, onEdit, onChangePw, onLogout, onPhoto, onRemovePhoto }) {
   const rc = useRC();
   const [sheet, setSheet] = useState(false);
   const [confirmOut, setConfirmOut] = useState(false);
@@ -77,7 +77,8 @@ export function ProfilePage({ data, onEdit, onChangePw, onLogout, onPhoto, onRem
   ];
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 28 }} refreshControl={rc}>
-      <LinearGradient colors={['#0f172a', '#1e293b', '#312e81']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}        style={{ paddingTop: 26, paddingBottom: 20, paddingHorizontal: 16, alignItems: 'center', borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }}>
+      <LinearGradient colors={['#0f172a', '#1e293b', '#312e81']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+        style={{ paddingTop: 26, paddingBottom: 20, paddingHorizontal: 16, alignItems: 'center', borderBottomLeftRadius: 30, borderBottomRightRadius: 30 }}>
         <PopIn>
           <ScaleBtn onPress={() => setSheet(true)}><BigAvatar uri={p.foto} name={p.name} size={104} ring /></ScaleBtn>
         </PopIn>
@@ -95,6 +96,11 @@ export function ProfilePage({ data, onEdit, onChangePw, onLogout, onPhoto, onRem
       <View style={{ padding: 16, gap: 12 }}>
         <FadeIn delay={300}>
           <Group>{rows.map(([k, v], i) => <InfoRow key={k} label={k} value={v} last={i === rows.length - 1} />)}</Group>
+        </FadeIn>
+        <FadeIn delay={340}>
+          <Group style={{ padding: 16 }}>
+            <ThemePicker value={themePref} onChange={onTheme} />
+          </Group>
         </FadeIn>
         <FadeIn delay={380}>
           <Group>{accordions.map(([t, body], i) => <Accordion key={t} title={t} last={i === accordions.length - 1}>{body}</Accordion>)}</Group>

@@ -7,7 +7,7 @@ import { stamp } from '../format';
 import { MediaGallery } from '../media';
 import { useTheme, useRC } from '../theme';
 import { FadeIn } from '../tg';
-import { Txt, Card, Btn, Badge, Progress, PageTop, Dropdown } from '../ui';
+import { Txt, Card, Btn, Badge, Progress, PageTop, Dropdown, ReportCardSkeleton } from '../ui';
 
 function ReportCard({ r, onNotif, onDetail }) {
   return (
@@ -43,7 +43,7 @@ const SORTERS = {
   progres: (a, b) => b.progress - a.progress || Date.parse(b.createdAt) - Date.parse(a.createdAt),
 };
 
-export function ReportsPage({ data, filter, setFilter, search, setSearch, catFilter, setCatFilter, sort, setSort, onCreate, onNotif, onDetail }) {
+export function ReportsPage({ data, loading, filter, setFilter, search, setSearch, catFilter, setCatFilter, sort, setSort, onCreate, onNotif, onDetail }) {
   const { c } = useTheme();
   const rc = useRC();
   const q = search.trim().toLowerCase();
@@ -55,6 +55,7 @@ export function ReportsPage({ data, filter, setFilter, search, setSearch, catFil
   const filtering = filter !== 'Semua' || catFilter !== 'Semua' || !!q;
   const reset = () => { setFilter('Semua'); setCatFilter('Semua'); setSearch(''); };
   const total = data.reports.length;
+  const showSkel = loading && !total; // pertama dibuka dan belum ada data/cache
   const catOptions = [{ value: 'Semua', label: `Semua kategori (${total})` },
     ...CATEGORIES.map((k) => ({ value: k, label: `${k} (${data.reports.filter((r) => r.category === k).length})` }))];
   const statusOptions = [{ value: 'Semua', label: `Semua status (${total})` },
@@ -86,7 +87,9 @@ export function ReportsPage({ data, filter, setFilter, search, setSearch, catFil
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 }}>
         <View style={{ flex: 1 }}>
-          <Txt small secondary>{filtering ? `Menampilkan ${list.length} dari ${total} aduan` : `${total} aduan`}</Txt>
+          <Txt small secondary>
+            {showSkel ? 'Memuat aduan…' : filtering ? `Menampilkan ${list.length} dari ${total} aduan` : `${total} aduan`}
+          </Txt>
           {filtering ? (
             <Pressable onPress={reset} hitSlop={8} style={{ marginTop: 2 }}>
               <Txt small bold style={{ color: c.link }}>Reset filter</Txt>
@@ -96,7 +99,7 @@ export function ReportsPage({ data, filter, setFilter, search, setSearch, catFil
         <Dropdown compact icon="arrow-down-wide-short" label="Urutkan" value={sort} options={SORT_OPTIONS} onChange={setSort} />
       </View>
 
-      {list.length ? list.map((r, i) => (
+      {showSkel ? [0, 1, 2].map((i) => <ReportCardSkeleton key={i} />) : list.length ? list.map((r, i) => (
         <FadeIn key={r.id} delay={Math.min(i, 6) * 70} y={16}>
           <ReportCard r={r} onNotif={onNotif} onDetail={onDetail} />
         </FadeIn>
